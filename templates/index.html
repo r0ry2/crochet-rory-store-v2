@@ -1229,6 +1229,7 @@
      VERIFY EMAIL POPUP
 ===================================================== -->
 
+
 <div id="verifyPopup" class="login-popup">
 
     <div class="login-box">
@@ -1276,7 +1277,6 @@
     </div>
 
 </div>
-
 
 
 <!-- =====================================================
@@ -1331,11 +1331,10 @@
 
 </div>
 
-
-
 <!-- =====================================================
      RESET PASSWORD POPUP
 ===================================================== -->
+
 
 <div id="resetPasswordPopup" class="login-popup">
 
@@ -1364,7 +1363,8 @@
             <input
                 type="password"
                 name="password"
-                required>
+                required
+                minlength="8">
 
             <label>
                 {{ "تأكيد كلمة المرور"
@@ -1375,7 +1375,8 @@
             <input
                 type="password"
                 name="confirm_password"
-                required>
+                required
+                minlength="8">
 
             <button
                 type="submit"
@@ -1392,9 +1393,6 @@
     </div>
 
 </div>
-
-
-
 <!-- =====================================================
      JAVASCRIPT
 ===================================================== -->
@@ -1594,19 +1592,20 @@ window.onload = function () {
     {% endif %}
 
 
-    {% if request.args.get("verify") == "1" %}
-        openVerify();
-    {% endif %}
-
-
     {% if request.args.get("reset") == "1" %}
         closeVerify();
+        closeForgotPassword();
         openResetPassword();
+
+    {% elif request.args.get("verify") == "1" %}
+        closeForgotPassword();
+        openVerify();
     {% endif %}
 
 };
 
 </script>
+
 
 
 {% endblock %}

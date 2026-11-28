@@ -335,6 +335,86 @@ def send_verification_email(recipient_email, verification_code):
         return False
 
 
+
+def send_password_reset_email(recipient_email, reset_code):
+    try:
+        refresh_token = os.environ.get("GMAIL_REFRESH_TOKEN")
+        client_id = os.environ.get("GMAIL_CLIENT_ID")
+        client_secret = os.environ.get("GMAIL_CLIENT_SECRET")
+        sender_email = os.environ.get("GMAIL_SENDER_EMAIL")
+
+        if not all([refresh_token, client_id, client_secret, sender_email]):
+            print("❌ Gmail API credentials are missing.")
+            return False
+
+        creds = Credentials(
+            token=None,
+            refresh_token=refresh_token,
+            token_uri="https://oauth2.googleapis.com/token",
+            client_id=client_id,
+            client_secret=client_secret,
+            scopes=["https://www.googleapis.com/auth/gmail.send"]
+        )
+
+        if not creds.valid:
+            creds.refresh(Request())
+
+        service = build("gmail", "v1", credentials=creds)
+
+        subject = "Crochet Rory Store - Password Reset Code"
+
+        html_content = f"""
+        <html dir="rtl" lang="ar">
+        <body style="font-family:Arial; background:#fff0f5; padding:25px;">
+            <div style="max-width:550px; margin:auto; background:white;
+                        padding:30px; border-radius:15px; text-align:center;">
+                <h2 style="color:#d63384;">Crochet Rory Store 🧶</h2>
+
+                <h3>إعادة تعيين كلمة المرور</h3>
+
+                <p>استخدم الرمز التالي لإعادة تعيين كلمة مرور حسابك:</p>
+
+                <div style="background:#fff0f5; padding:20px;
+                            border:2px dashed #d63384; border-radius:10px;">
+                    <strong style="font-size:35px; color:#d63384;
+                                   letter-spacing:8px;">
+                        {reset_code}
+                    </strong>
+                </div>
+
+                <p>⏳ الرمز صالح لمدة 10 دقائق فقط.</p>
+                <p>🔒 لا تشارك هذا الرمز مع أي شخص.</p>
+
+                <p style="color:#888;">
+                    إذا لم تطلب إعادة تعيين كلمة المرور، فتجاهل هذه الرسالة.
+                </p>
+            </div>
+        </body>
+        </html>
+        """
+
+        message = MIMEText(html_content, "html", "utf-8")
+        message["to"] = recipient_email
+        message["from"] = sender_email
+        message["subject"] = subject
+
+        raw_message = base64.urlsafe_b64encode(
+            message.as_bytes()
+        ).decode("utf-8")
+
+        service.users().messages().send(
+            userId="me",
+            body={"raw": raw_message}
+        ).execute()
+
+        print(f"✅ Password reset email sent to: {recipient_email}")
+        return True
+
+    except Exception as e:
+        print(f"❌ Password reset email failed: {e}")
+        return False
+
+
 # ==================================================
 # 🌐 LANGUAGE
 # ==================================================
@@ -361,9 +441,6 @@ def allowed_file(filename):
     )
 
 
-# ==================================================
-# 🔐 EMAIL CONFIRMATION SERIALIZER
-# ==================================================
 
 
 # ==================================================
@@ -1911,22 +1988,134 @@ def register():
         verify_form=verify_form
     )
 
+
 @app.route("/forgot_password", methods=["POST"])
 def forgot_password():
-    flash(
-        "Password recovery by email is currently unavailable.",
-        "danger"
+
+    email = request.form.get("email", "").strip().lower()
+
+    if not email:
+        flash("Please enter your email address.", "danger")
+        return redirect(url_for("index"))
+
+    user = User.query.filter(
+        func.lower(User.email) == email
+    ).first()
+
+    # رسالة عامة حتى لا نكشف إذا كان البريد مسجلاً أم لا
+    session["reset_email"] = email
+    session.pop("reset_verified_until", None)
+
+    # ==================================================
+    # 🔎 DEBUG - CHECK RESET USER
+    # ==================================================
+
+    print("🔎 RESET USER FOUND:", bool(user))
+
+    print(
+        "🔎 RESET USER CONFIRMED:",
+        user.confirmed if user else None
     )
-    return redirect(url_for("index"))
+
+    # ==================================================
+    # 🔐 Generate Password Reset Code
+    # ==================================================
+
+    if user and user.confirmed:
+
+        reset_code = f"{secrets.randbelow(1000000):06d}"
+
+        user.reset_code = reset_code
+
+        user.reset_code_expiry = (
+            datetime.utcnow() + timedelta(minutes=10)
+        )
+
+        db.session.commit()
+
+        # ==================================================
+        # 📧 Send Password Reset Email
+        # ==================================================
+
+        email_sent = send_password_reset_email(
+            user.email,
+            reset_code
+        )
+
+        print(
+            "📧 PASSWORD RESET EMAIL SENT:",
+            email_sent
+        )
+
+        # ==================================================
+        # ❌ Clear Code If Email Failed
+        # ==================================================
+
+        if not email_sent:
+
+            user.reset_code = None
+
+            user.reset_code_expiry = None
+
+            db.session.commit()
+
+    # ==================================================
+    # 💬 General Response
+    # ==================================================
+
+    flash(
+        "If your confirmed account exists, a reset code will be sent to your email.",
+        "info"
+    )
+
+    return redirect(
+        url_for("index", verify=1)
+    )
+
 
 
 @app.route("/verify_reset_code", methods=["POST"])
 def verify_reset_code():
-    flash(
-        "Email verification is no longer required.",
-        "info"
-    )
-    return redirect(url_for("index"))
+
+    email = session.get("reset_email")
+    entered_code = request.form.get("code", "").strip()
+
+    if not email:
+        flash("Please request a new password reset code.", "danger")
+        return redirect(url_for("index"))
+
+    user = User.query.filter(
+        func.lower(User.email) == email.lower()
+    ).first()
+
+    if not user or not user.reset_code or not user.reset_code_expiry:
+        flash("Invalid or expired reset code.", "danger")
+        return redirect(url_for("index", verify=1))
+
+    if (
+        not entered_code.isdigit()
+        or len(entered_code) != 6
+        or entered_code != user.reset_code
+        or datetime.utcnow() > user.reset_code_expiry
+    ):
+        flash("Invalid or expired reset code.", "danger")
+        return redirect(url_for("index", verify=1))
+
+    # الرمز يستخدم مرة واحدة فقط
+    user.reset_code = None
+    user.reset_code_expiry = None
+
+    db.session.commit()
+
+    # السماح بتغيير كلمة المرور خلال 10 دقائق
+    session["reset_verified_until"] = (
+        datetime.utcnow() + timedelta(minutes=10)
+    ).timestamp()
+
+    flash("Code verified successfully. Set your new password.", "success")
+
+    return redirect(url_for("index", reset=1))
+
 
 
 @app.route("/verify_email", methods=["GET", "POST"])
@@ -2109,14 +2298,79 @@ def add_review():
 
     return redirect(url_for("home_logged"))
     
+
 @app.route("/reset_password", methods=["GET", "POST"])
 def reset_password():
-    # هنا كود إعادة تعيين كلمة المرور
+
+    if request.method == "GET":
+        return redirect(url_for("index"))
+
+    email = session.get("reset_email")
+    verified_until = session.get("reset_verified_until")
+
+    if (
+        not email
+        or not verified_until
+        or datetime.utcnow().timestamp() > verified_until
+    ):
+        session.pop("reset_verified_until", None)
+
+        flash("Please verify your reset code again.", "danger")
+        return redirect(url_for("index"))
+
+    password = request.form.get("password", "")
+    confirm_password = request.form.get("confirm_password", "")
+
+    # التحقق من قوة كلمة المرور
+    if len(password) < 8:
+        flash("Password must contain at least 8 characters.", "danger")
+        return redirect(url_for("index", reset=1))
+
+    if not re.search(r'[A-Z]', password):
+        flash("Password must contain at least one uppercase letter.", "danger")
+        return redirect(url_for("index", reset=1))
+
+    if not re.search(r'\d', password):
+        flash("Password must contain at least one number.", "danger")
+        return redirect(url_for("index", reset=1))
+
+    if not re.search(r'[!@#$%^&*(),.?":{}|<>]', password):
+        flash("Password must contain at least one special character.", "danger")
+        return redirect(url_for("index", reset=1))
+
+    if password != confirm_password:
+        flash("Passwords do not match.", "danger")
+        return redirect(url_for("index", reset=1))
+
+    user = User.query.filter(
+        func.lower(User.email) == email.lower()
+    ).first()
+
+    if not user:
+        session.pop("reset_email", None)
+        session.pop("reset_verified_until", None)
+
+        flash("Unable to reset password.", "danger")
+        return redirect(url_for("index"))
+
+    user.set_password(password)
+
+    user.reset_code = None
+    user.reset_code_expiry = None
+
+    db.session.commit()
+
+    session.pop("reset_email", None)
+    session.pop("reset_verified_until", None)
+
     flash(
-        "Password reset is currently unavailable.",
-        "danger"
+        "Your password has been reset successfully. You can log in now.",
+        "success"
     )
+
     return redirect(url_for("index"))
+
+
 
 @app.route("/profile", methods=["GET", "POST"])
 @login_required
