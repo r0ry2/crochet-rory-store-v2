@@ -1989,8 +1989,12 @@ def register():
     )
 
 
-@app.route("/forgot_password", methods=["POST"])
+@app.route("/forgot_password", methods=["GET", "POST"])
 def forgot_password():
+
+    # منع ظهور خطأ 405 عند فتح المسار مباشرة
+    if request.method == "GET":
+        return redirect(url_for("index"))
 
     email = request.form.get("email", "").strip().lower()
 
@@ -2054,7 +2058,6 @@ def forgot_password():
         if not email_sent:
 
             user.reset_code = None
-
             user.reset_code_expiry = None
 
             db.session.commit()
