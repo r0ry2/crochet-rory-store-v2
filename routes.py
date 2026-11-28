@@ -28,7 +28,9 @@ import hmac
 
 from datetime import datetime, timedelta
 from email.mime.text import MIMEText
+from email.mime.multipart import MIMEMultipart
 from sqlalchemy import func
+
 
 
 # ==================================================
@@ -97,16 +99,17 @@ from werkzeug.utils import secure_filename
 # 📧 GMAIL API EMAIL SENDER
 # ==================================================
 
+
 def send_verification_email(recipient_email, verification_code):
     try:
-        # 1. جلب البيانات من ملف .env
+        # 1. جلب البيانات من ملف .env أو Render Environment
         refresh_token = os.environ.get("GMAIL_REFRESH_TOKEN")
         client_id = os.environ.get("GMAIL_CLIENT_ID")
         client_secret = os.environ.get("GMAIL_CLIENT_SECRET")
         sender_email = os.environ.get("GMAIL_SENDER_EMAIL")
 
         if not all([refresh_token, client_id, client_secret, sender_email]):
-            print("❌ خطأ: بيانات اعتماد Gmail API ناقصة في ملف .env")
+            print("❌ خطأ: بيانات اعتماد Gmail API ناقصة")
             return False
 
         # 2. إعداد بيانات الدخول باستخدام Refresh Token
@@ -126,9 +129,31 @@ def send_verification_email(recipient_email, verification_code):
         # 3. بناء خدمة Gmail
         service = build("gmail", "v1", credentials=creds)
 
-        # 4. تجهيز رسالة الإيميل
-        subject = "مرحباً بك في Crochet Rory Store! 🧶 رمز التحقق الخاص بك"
+        # 4. تجهيز الرسالة
+        subject = "رمز تفعيل حسابك | Crochet Rory Store 🧶"
 
+        # النسخة النصية العادية (Plain Text)
+        plain_text = f"""
+أهلاً وسهلاً بك في Crochet Rory Store! 💖
+
+يسعدنا انضمامك إلى عائلتنا.
+
+رمز التحقق الخاص بك هو:
+{verification_code}
+
+الرمز صالح لمدة 10 دقائق فقط.
+
+أدخل الرمز في موقع Crochet Rory Store لإكمال تفعيل حسابك.
+
+لا تشارك هذا الرمز مع أي شخص.
+
+إذا لم تطلب هذا الرمز، يمكنك تجاهل الرسالة.
+
+Crochet Rory Store 🧶
+Handmade Crochet with Love
+"""
+
+        # النسخة HTML (التصميم الوردي)
         html_content = f"""
         <html dir="rtl" lang="ar">
         <head>
@@ -309,19 +334,27 @@ def send_verification_email(recipient_email, verification_code):
         </html>
         """
 
-        message = MIMEText(html_content, "html", "utf-8")
+        # 5. إنشاء رسالة تجمع النسخة النصية ونسخة HTML
+        message = MIMEMultipart("alternative")
+
         message["to"] = recipient_email
         message["from"] = sender_email
         message["subject"] = subject
 
-        # 5. تشفير الرسالة بصيغة Base64
+        # إضافة النسخة النصية أولاً
+        message.attach(MIMEText(plain_text, "plain", "utf-8"))
+
+        # ثم النسخة المصممة HTML
+        message.attach(MIMEText(html_content, "html", "utf-8"))
+
+        # 6. تشفير الرسالة بصيغة Base64
         raw_message = base64.urlsafe_b64encode(
             message.as_bytes()
         ).decode("utf-8")
 
         email_body = {"raw": raw_message}
 
-        # 6. إرسال الإيميل
+        # 7. إرسال الإيميل
         service.users().messages().send(
             userId="me",
             body=email_body
@@ -333,7 +366,6 @@ def send_verification_email(recipient_email, verification_code):
     except Exception as e:
         print(f"❌ فشل في إرسال الإيميل عبر Gmail API: {e}")
         return False
-
 
 
 def send_password_reset_email(recipient_email, reset_code):
