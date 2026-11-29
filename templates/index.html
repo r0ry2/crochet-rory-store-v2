@@ -51,12 +51,12 @@
 <section id="home" class="hero">
 
     <img src="{{ url_for('static', filename='images/hero.png') }}"
-         alt="image"
+         alt="{{ "الصورة الرئيسية لمتجر كروشيه روري" if current_lang == "ar" else "Crochet Rory Store banner" }}"
          class="hero_image">
 
     <div class="hero-content">
 
-        <h1>Welcome To Crochet Rory</h1>
+        <h1>{{ "مرحبًا بكم في كروشيه روري" if current_lang == "ar" else "Welcome to Crochet Rory" }}</h1>
 
         <button onclick="openLogin()">
             {{ "استكشف المنتجات" if current_lang == "ar" else "Explore Products" }}
@@ -78,7 +78,7 @@
 
         <div class="about-image">
             <img src="{{ url_for('static', filename='images/about_me.jpg') }}"
-                 alt="Crochet Art">
+                 alt="{{ "أعمال الكروشيه" if current_lang == "ar" else "Crochet Art" }}">
         </div>
 
         <div class="about-text">
@@ -117,30 +117,30 @@
 
         <a href="{{ url_for('login') }}" class="category-card">
             <img src="{{ url_for('static', filename='images/dolls.jpg') }}"
-                 alt="Dolls">
+                 alt="{{ "دمى كروشيه" if current_lang == "ar" else "Crochet Dolls" }}">
             <span>{{ "دمى" if current_lang == "ar" else "Dolls" }}</span>
         </a>
 
         <a href="{{ url_for('login') }}" class="category-card">
             <img src="{{ url_for('static', filename='images/keychain.jpg') }}"
-                 alt="Keychains">
+                 alt="{{ "ميداليات كروشيه" if current_lang == "ar" else "Crochet Keychains" }}">
             <span>{{ "ميداليات" if current_lang == "ar" else "Keychains" }}</span>
         </a>
 
         <a href="{{ url_for('login') }}" class="category-card">
             <img src="{{ url_for('static', filename='images/pattron.jpg') }}"
-                 alt="Pattern">
+                 alt="{{ "باترونات كروشيه" if current_lang == "ar" else "Crochet Patterns" }}">
             <span>{{ "باترونات" if current_lang == "ar" else "Pattern" }}</span>
         </a>
 
         <a href="{{ url_for('login') }}" class="category-card">
             <img src="{{ url_for('static', filename='images/Coaster.jpg') }}"
-                 alt="Coaster">
+                 alt="{{ "كوسترات كروشيه" if current_lang == "ar" else "Crochet Coasters" }}">
             <span>{{ "كوسترات" if current_lang == "ar" else "Coaster" }}</span>
         </a>
         <a href="{{ url_for('login') }}" class="category-card">
             <img src="{{ url_for('static', filename='images/ready_stock.jpg') }}"
-                 alt="Ready Stock">
+                 alt="{{ "منتجات جاهزة للتسليم" if current_lang == "ar" else "Ready-to-ship products" }}">
             <span>{{ "تسليم فوري" if current_lang == "ar" else "Ready Stock" }}</span>
         </a>
 
@@ -1303,12 +1303,12 @@
 
             {{ verify_form.code(
                 class="form-control",
-                placeholder="Enter verification code"
+                placeholder="{{ "أدخلي رمز التحقق" if current_lang == "ar" else "Enter verification code" }}"
             ) }}
 
             {{ verify_form.submit(
                 class="login-btn",
-                value="Verify"
+                value="{{ "تحقق" if current_lang == "ar" else "Verify" }}"
             ) }}
 
         </form>
