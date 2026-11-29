@@ -338,7 +338,7 @@ Handmade Crochet with Love
         message = MIMEMultipart("alternative")
 
         message["to"] = recipient_email
-        message["from"] = sender_email
+        message["from"] = f"Crochet Rory Store <{sender_email}>"
         message["subject"] = subject
 
         # إضافة النسخة النصية أولاً
@@ -2293,6 +2293,192 @@ def verify_email():
         login_error=True
     )
 
+
+# ==========================================
+# 📧 RESEND VERIFICATION / RESET CODE
+# ==========================================
+
+@app.route("/resend_verification_code", methods=["POST"])
+def resend_verification_code():
+
+    current_lang = session.get("language", "ar")
+
+    # ==========================================
+    # ⏳ COOLDOWN - 60 SECONDS
+    # ==========================================
+
+    last_resend = session.get("last_code_resend")
+
+    if last_resend:
+
+        elapsed = datetime.utcnow().timestamp() - last_resend
+
+        if elapsed < 60:
+
+            remaining = int(60 - elapsed) + 1
+
+            flash(
+                f"⏳ يرجى الانتظار {remaining} ثانية قبل إعادة الإرسال."
+                if current_lang == "ar"
+                else f"⏳ Please wait {remaining} seconds before resending.",
+                "warning"
+            )
+
+            return redirect(url_for("index", verify=1))
+
+    # ==========================================
+    # 🔐 PASSWORD RESET MODE
+    # ==========================================
+
+    reset_email = session.get("reset_email")
+
+    if reset_email:
+
+        user = User.query.filter(
+            func.lower(User.email) == reset_email.lower()
+        ).first()
+
+        if user and user.confirmed:
+
+            reset_code = str(
+                secrets.randbelow(1000000)
+            ).zfill(6)
+
+            user.reset_code = reset_code
+
+            user.reset_code_expiry = (
+                datetime.utcnow() + timedelta(minutes=10)
+            )
+
+            db.session.commit()
+
+            email_sent = send_password_reset_email(
+                user.email,
+                reset_code
+            )
+
+            if email_sent:
+
+                session["last_code_resend"] = (
+                    datetime.utcnow().timestamp()
+                )
+
+                flash(
+                    "✅ تم إرسال رمز جديد إلى بريدك الإلكتروني."
+                    if current_lang == "ar"
+                    else "✅ A new code has been sent to your email.",
+                    "success"
+                )
+
+            else:
+
+                user.reset_code = None
+                user.reset_code_expiry = None
+                db.session.commit()
+
+                flash(
+                    "❌ تعذر إرسال الرمز. حاولي مرة أخرى."
+                    if current_lang == "ar"
+                    else "❌ Failed to send the code. Please try again.",
+                    "danger"
+                )
+
+        else:
+
+            flash(
+                "❌ تعذر إرسال رمز إعادة تعيين كلمة المرور."
+                if current_lang == "ar"
+                else "❌ Unable to send the password reset code.",
+                "danger"
+            )
+
+        return redirect(url_for("index", verify=1))
+
+    # ==========================================
+    # 📧 EMAIL VERIFICATION MODE
+    # ==========================================
+
+    verification_email = session.get("verification_email")
+
+    if not verification_email:
+
+        flash(
+            "❌ لم يتم العثور على بريد إلكتروني للتحقق."
+            if current_lang == "ar"
+            else "❌ No email found for verification.",
+            "danger"
+        )
+
+        return redirect(url_for("index"))
+
+    user = User.query.filter(
+        func.lower(User.email) == verification_email.lower()
+    ).first()
+
+    if not user or user.confirmed:
+
+        flash(
+            "❌ لا يمكن إعادة إرسال رمز التحقق لهذا الحساب."
+            if current_lang == "ar"
+            else "❌ Unable to resend verification code for this account.",
+            "danger"
+        )
+
+        return redirect(url_for("index"))
+
+    # ==========================================
+    # 🔢 GENERATE NEW CODE
+    # ==========================================
+
+    verification_code = str(
+        secrets.randbelow(1000000)
+    ).zfill(6)
+
+    user.verification_code = verification_code
+
+    user.verification_expiry = (
+        datetime.utcnow() + timedelta(minutes=10)
+    )
+
+    db.session.commit()
+
+    # ==========================================
+    # 📧 SEND EMAIL
+    # ==========================================
+
+    email_sent = send_verification_email(
+        user.email,
+        verification_code
+    )
+
+    if email_sent:
+
+        session["last_code_resend"] = (
+            datetime.utcnow().timestamp()
+        )
+
+        flash(
+            "✅ تم إرسال رمز تحقق جديد إلى بريدك الإلكتروني."
+            if current_lang == "ar"
+            else "✅ A new verification code has been sent to your email.",
+            "success"
+        )
+
+    else:
+
+        user.verification_code = None
+        user.verification_expiry = None
+
+        db.session.commit()
+
+        flash(
+            "❌ تعذر إرسال رمز التحقق. حاولي مرة أخرى."
+            if current_lang == "ar"
+            else "❌ Failed to send verification code. Please try again.",
+            "danger"
+        )
+
+    return redirect(url_for("index", verify=1))
 @app.route("/change_password", methods=["POST"])
 @login_required
 def change_password():

@@ -1251,6 +1251,45 @@
             else "We've sent a verification code to your email." }}
         </p>
 
+        <!-- Spam / Junk Notice -->
+        <div style="
+            background: #fff0f6;
+            border: 1px solid #f3c4d8;
+            border-radius: 12px;
+            padding: 14px;
+            margin: 15px 0;
+            text-align: center;
+            font-size: 14px;
+            line-height: 1.8;
+            color: #75445b;
+        ">
+
+            <strong>
+                {{ "لم يصلك الرمز؟ 💌"
+                if current_lang=="ar"
+                else "Didn't receive the code? 💌" }}
+            </strong>
+
+            <p style="margin: 8px 0 0;">
+                {{ "تحققي من البريد غير المرغوب فيه (Spam أو Junk)، فقد تصل رسالة التحقق إليه."
+                if current_lang=="ar"
+                else "Please check your Spam or Junk folder. Your verification email may be there." }}
+            </p>
+
+            <p style="margin: 8px 0 0;">
+                {{ "ابحثي عن Crochet Rory Store في بريدك الإلكتروني."
+                if current_lang=="ar"
+                else "Search for Crochet Rory Store in your email." }}
+            </p>
+
+            <p style="margin: 8px 0 0;">
+                {{ "يمكنك إضافة بريدنا إلى جهات الاتصال لتجنب وصول رسائلنا إلى البريد غير المرغوب فيه مستقبلاً."
+                if current_lang=="ar"
+                else "Add our email address to your contacts to help prevent future emails from going to Spam." }}
+            </p>
+
+        </div>
+
         <form method="POST"
               action="{% if session.get('reset_email') %}
                           {{ url_for('verify_reset_code') }}
@@ -1271,6 +1310,35 @@
                 class="login-btn",
                 value="Verify"
             ) }}
+
+        </form>
+
+        <!-- 📧 RESEND VERIFICATION CODE -->
+        <form method="POST"
+              action="{{ url_for('resend_verification_code') }}"
+              style="margin-top: 12px;">
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+            <button type="submit"
+                    style="
+                        background: transparent;
+                        border: 1px solid #d63384;
+                        color: #d63384;
+                        border-radius: 10px;
+                        padding: 12px;
+                        width: 100%;
+                        cursor: pointer;
+                        font-weight: bold;
+                    ">
+
+                {{ "إعادة إرسال رمز التحقق 📩"
+                if current_lang=="ar"
+                else "Resend Verification Code 📩" }}
+
+            </button>
 
         </form>
 
