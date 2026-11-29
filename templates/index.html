@@ -51,12 +51,12 @@
 <section id="home" class="hero">
 
     <img src="{{ url_for('static', filename='images/hero.png') }}"
-         alt="{{ "الصورة الرئيسية لمتجر كروشيه روري" if current_lang == "ar" else "Crochet Rory Store banner" }}"
+         alt="{{ 'صورة ترحيبية' if current_lang == 'ar' else 'Welcome image' }}"
          class="hero_image">
 
     <div class="hero-content">
 
-        <h1>{{ "مرحبًا بكم في كروشيه روري" if current_lang == "ar" else "Welcome to Crochet Rory" }}</h1>
+        <h1>{{ "مرحبًا بكم في كروشيه روري" if current_lang == "ar" else "Welcome To Crochet Rory" }}</h1>
 
         <button onclick="openLogin()">
             {{ "استكشف المنتجات" if current_lang == "ar" else "Explore Products" }}
@@ -78,7 +78,7 @@
 
         <div class="about-image">
             <img src="{{ url_for('static', filename='images/about_me.jpg') }}"
-                 alt="{{ "أعمال الكروشيه" if current_lang == "ar" else "Crochet Art" }}">
+                 alt="{{ 'فن الكروشيه' if current_lang == 'ar' else 'Crochet Art' }}">
         </div>
 
         <div class="about-text">
@@ -117,30 +117,30 @@
 
         <a href="{{ url_for('login') }}" class="category-card">
             <img src="{{ url_for('static', filename='images/dolls.jpg') }}"
-                 alt="{{ "دمى كروشيه" if current_lang == "ar" else "Crochet Dolls" }}">
+                 alt="{{ 'دمى' if current_lang == 'ar' else 'Dolls' }}">
             <span>{{ "دمى" if current_lang == "ar" else "Dolls" }}</span>
         </a>
 
         <a href="{{ url_for('login') }}" class="category-card">
             <img src="{{ url_for('static', filename='images/keychain.jpg') }}"
-                 alt="{{ "ميداليات كروشيه" if current_lang == "ar" else "Crochet Keychains" }}">
+                 alt="{{ 'ميداليات' if current_lang == 'ar' else 'Keychains' }}">
             <span>{{ "ميداليات" if current_lang == "ar" else "Keychains" }}</span>
         </a>
 
         <a href="{{ url_for('login') }}" class="category-card">
             <img src="{{ url_for('static', filename='images/pattron.jpg') }}"
-                 alt="{{ "باترونات كروشيه" if current_lang == "ar" else "Crochet Patterns" }}">
+                 alt="{{ 'باترونات' if current_lang == 'ar' else 'Pattern' }}">
             <span>{{ "باترونات" if current_lang == "ar" else "Pattern" }}</span>
         </a>
 
         <a href="{{ url_for('login') }}" class="category-card">
             <img src="{{ url_for('static', filename='images/Coaster.jpg') }}"
-                 alt="{{ "كوسترات كروشيه" if current_lang == "ar" else "Crochet Coasters" }}">
+                 alt="{{ 'كوسترات' if current_lang == 'ar' else 'Coaster' }}">
             <span>{{ "كوسترات" if current_lang == "ar" else "Coaster" }}</span>
         </a>
         <a href="{{ url_for('login') }}" class="category-card">
             <img src="{{ url_for('static', filename='images/ready_stock.jpg') }}"
-                 alt="{{ "منتجات جاهزة للتسليم" if current_lang == "ar" else "Ready-to-ship products" }}">
+                 alt="{{ 'منتجات جاهزة' if current_lang == 'ar' else 'Ready Stock' }}">
             <span>{{ "تسليم فوري" if current_lang == "ar" else "Ready Stock" }}</span>
         </a>
 
@@ -1303,12 +1303,12 @@
 
             {{ verify_form.code(
                 class="form-control",
-                placeholder="{{ 'أدخلي رمز التحقق' if current_lang == 'ar' else 'Enter verification code' }}"
+                placeholder=("أدخلي رمز التحقق" if current_lang == "ar" else "Enter verification code")
             ) }}
 
             {{ verify_form.submit(
                 class="login-btn",
-                value="{{ 'تحقق' if current_lang == 'ar' else 'Verify' }}"
+                value=("تحقق" if current_lang == "ar" else "Verify")
             ) }}
 
         </form>
@@ -1318,9 +1318,7 @@
               action="{{ url_for('resend_verification_code') }}"
               style="margin-top: 12px;">
 
-            <input type="hidden"
-                   name="csrf_token"
-                   {{ verify_form.csrf_token }}
+            {{ verify_form.csrf_token }}
 
             <button type="submit"
                     style="
