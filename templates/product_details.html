@@ -1738,39 +1738,42 @@ const customizationEnabled =
 const baseProductPrice =
     Number({{ product.price|tojson }});
 
-function updateProductPrice(){
+function getSelectedUnitPrice(){
 
     const sizeSelect =
         document.getElementById("productSize");
 
+    if(sizeSelect){
+        const selectedOption =
+            sizeSelect.options[sizeSelect.selectedIndex];
+
+        if(
+            selectedOption &&
+            selectedOption.dataset.price !== undefined &&
+            selectedOption.dataset.price !== "" &&
+            !Number.isNaN(Number(selectedOption.dataset.price))
+        ){
+            return Number(selectedOption.dataset.price);
+        }
+    }
+
+    return baseProductPrice;
+}
+
+function updateProductPrice(){
+
     const priceElement =
         document.getElementById("productPrice");
 
-    if(!sizeSelect || !priceElement){
+    if(!priceElement){
         return;
     }
 
-    const selectedOption =
-        sizeSelect.options[sizeSelect.selectedIndex];
+    const unitPrice = getSelectedUnitPrice();
+    const totalPrice = unitPrice * quantity;
 
-    if(!selectedOption){
-        priceElement.innerText = baseProductPrice;
-        return;
-    }
-
-    const price =
-        Number(selectedOption.dataset.price);
-
-    if(
-        selectedOption.dataset.price !== undefined &&
-        selectedOption.dataset.price !== "" &&
-        !Number.isNaN(price)
-    ){
-        priceElement.innerText = price;
-    }
-    else{
-        priceElement.innerText = baseProductPrice;
-    }
+    priceElement.innerText =
+        totalPrice.toFixed(2).replace(/\\.00$/, "");
 }
 
 document.addEventListener("DOMContentLoaded", function(){
@@ -1783,9 +1786,9 @@ document.addEventListener("DOMContentLoaded", function(){
             "change",
             updateProductPrice
         );
-
-        updateProductPrice();
     }
+
+    updateProductPrice();
 });
 
 
@@ -1808,6 +1811,9 @@ function changeQuantity(change){
         quantityElement.innerText =
             quantity;
     }
+
+    // تحديث السعر الإجمالي عند تغيير الكمية
+    updateProductPrice();
 
 }
 
