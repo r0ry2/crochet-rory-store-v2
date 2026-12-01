@@ -2589,7 +2589,7 @@ def reset_password():
         "success"
     )
 
-    return redirect(url_for("index"))
+    return redirect(url_for("index", reset=1))
 
 
 

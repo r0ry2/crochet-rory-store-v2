@@ -1417,6 +1417,98 @@
             else "Reset Password 🔒" }}
         </h2>
 
+        <!-- RESET PASSWORD MESSAGES -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    {% if category == "danger" or category == "success" %}
+                        <div style="
+                            padding:12px;
+                            margin-bottom:15px;
+                            border-radius:10px;
+                            text-align:center;
+                            line-height:1.7;
+                            font-size:14px;
+                            background:{{ '#fff0f0' if category == 'danger' else '#eaf8ee' }};
+                            color:{{ '#b42318' if category == 'danger' else '#218838' }};
+                            border:1px solid {{ '#f3b5b5' if category == 'danger' else '#b7e4c7' }};
+                        ">
+                            {% if current_lang == "ar" %}
+                                {% if "8 characters" in message %}
+                                    كلمة المرور يجب أن تحتوي على 8 أحرف على الأقل.
+                                {% elif "uppercase letter" in message %}
+                                    يجب أن تحتوي كلمة المرور على حرف كبير واحد على الأقل (A-Z).
+                                {% elif "one number" in message %}
+                                    يجب أن تحتوي كلمة المرور على رقم واحد على الأقل (0-9).
+                                {% elif "special character" in message %}
+                                    يجب أن تحتوي كلمة المرور على رمز خاص واحد على الأقل (!@#$%^&*).
+                                {% elif "do not match" in message %}
+                                    كلمتا المرور غير متطابقتين.
+                                {% elif "verify your reset code again" in message %}
+                                    انتهت صلاحية التحقق. يرجى التحقق من رمز إعادة تعيين كلمة المرور مرة أخرى.
+                                {% elif "Unable to reset password" in message %}
+                                    تعذر تغيير كلمة المرور. يرجى المحاولة مرة أخرى.
+                                {% elif "reset successfully" in message %}
+                                    تم تغيير كلمة المرور بنجاح! يمكنك تسجيل الدخول الآن.
+                                {% else %}
+                                    {{ message }}
+                                {% endif %}
+                            {% else %}
+                                {{ message }}
+                            {% endif %}
+                        </div>
+                    {% endif %}
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <!-- PASSWORD REQUIREMENTS -->
+        <div style="
+            background:#fff5f9;
+            border:1px solid #f3c4d8;
+            border-radius:12px;
+            padding:12px;
+            margin-bottom:15px;
+            font-size:13px;
+            line-height:1.8;
+            color:#75445b;
+        ">
+            <strong>
+                {{ "شروط كلمة المرور:"
+                if current_lang=="ar"
+                else "Password requirements:" }}
+            </strong>
+
+            <ul style="margin:8px 0; padding-inline-start:20px;">
+                <li>
+                    {{ "8 أحرف على الأقل"
+                    if current_lang=="ar"
+                    else "At least 8 characters" }}
+                </li>
+                <li>
+                    {{ "حرف كبير واحد (A-Z)"
+                    if current_lang=="ar"
+                    else "At least one uppercase letter (A-Z)" }}
+                </li>
+                <li>
+                    {{ "رقم واحد على الأقل (0-9)"
+                    if current_lang=="ar"
+                    else "At least one number (0-9)" }}
+                </li>
+                <li>
+                    {{ "رمز خاص واحد على الأقل (!@#$%^&*)"
+                    if current_lang=="ar"
+                    else "At least one special character (!@#$%^&*)" }}
+                </li>
+                <li>
+                    {{ "يجب أن تتطابق كلمة المرور مع التأكيد"
+                    if current_lang=="ar"
+                    else "Passwords must match" }}
+                </li>
+            </ul>
+        </div>
+
+        <!-- RESET PASSWORD FORM -->
         <form method="POST"
               action="{{ url_for('reset_password') }}">
 
@@ -1430,7 +1522,8 @@
                 type="password"
                 name="password"
                 required
-                minlength="8">
+                minlength="8"
+                autocomplete="new-password">
 
             <label>
                 {{ "تأكيد كلمة المرور"
@@ -1442,15 +1535,16 @@
                 type="password"
                 name="confirm_password"
                 required
-                minlength="8">
+                minlength="8"
+                autocomplete="new-password">
 
             <button
                 type="submit"
                 class="login-btn">
 
-                {{ "حفظ"
+                {{ "حفظ كلمة المرور"
                 if current_lang=="ar"
-                else "Save" }}
+                else "Save Password" }}
 
             </button>
 
@@ -1459,6 +1553,7 @@
     </div>
 
 </div>
+
 <!-- =====================================================
      JAVASCRIPT
 ===================================================== -->
