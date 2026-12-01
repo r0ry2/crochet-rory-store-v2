@@ -1495,16 +1495,13 @@ if(advertisementSlides.length > 1){
                 </div>
 
 
-                <p class="price">
-
-                    {{ product.price }}
-
+                <p class="price" id="price-{{ product.id }}" data-unit-price="{{ product.price }}">
+                    <span class="price-total">{{ product.price }}</span>
                     {{
                         "ر.س"
                         if current_lang == "ar"
                         else "SAR"
                     }}
-
                 </p>
 
 
@@ -3357,30 +3354,30 @@ function filterProducts(category, button){
 
 function changeQuantity(id, change){
 
-    const qty =
-        document.getElementById("qty-" + id);
+    const qty = document.getElementById("qty-" + id);
+    const priceElement = document.getElementById("price-" + id);
 
-
-    if(!qty){
+    if(!qty || !priceElement){
         return;
     }
 
-
-    let value =
-        parseInt(qty.innerText) || 1;
-
-
+    let value = parseInt(qty.innerText) || 1;
     value += Number(change);
 
-
     if(value < 1){
-
         value = 1;
-
     }
 
-
     qty.innerText = value;
+
+    // تحديث السعر الإجمالي مباشرة حسب الكمية
+    const unitPrice = parseFloat(priceElement.dataset.unitPrice) || 0;
+    const totalPrice = unitPrice * value;
+    const totalDisplay = priceElement.querySelector(".price-total");
+
+    if(totalDisplay){
+        totalDisplay.textContent = totalPrice.toFixed(2);
+    }
 
 }
 
